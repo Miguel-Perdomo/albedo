@@ -1,0 +1,8 @@
+# NaI(Tl) 2 in x 2 in (Campo) inside the Canberra 747E shield.
+shield   = "canberra_747E"
+detector = "nai_2x2in"
+
+# Heights from the floor of the free cavity, lengths in cm. Detector and
+# source on the shield axis. PROVISIONAL: replace with measured values.
+detector_face_height = 10.0
+source_distance      = 10.0

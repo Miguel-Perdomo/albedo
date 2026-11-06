@@ -52,6 +52,19 @@ class SimulationResult:
         """Boolean masks of the events, keyed by origin name."""
         return {self.origin_name(i): self.origin == i for i in np.unique(self.origin)}
 
+    def default_e_max(self) -> float:
+        """Upper limit of the histograms when none is given (keV).
+
+        The highest emission line plus five standard deviations of the
+        detector resolution at that energy, so the broadened full-energy
+        peak is not cut; 10 % above the line when there is no resolution.
+        """
+        e_top = float(self.source.energy.max())
+        resolution = self.setup.resolution
+        if resolution is None:
+            return 1.1 * e_top
+        from .response import FWHM_TO_SIGMA
+        return e_top + 5.0 * float(resolution.fwhm(e_top)) * FWHM_TO_SIGMA
 
     def smeared(self, seed: int = 0, resolution=None) -> np.ndarray:
         """Deposited energies broadened with the detector resolution.
@@ -71,7 +84,7 @@ class SimulationResult:
         With ``smear`` the detector resolution is applied before binning.
         """
         if e_max is None:
-            e_max = float(self.source.energy.max()) * 1.1
+            e_max = self.default_e_max()
         edges = np.arange(0.0, e_max + bin_width, bin_width)
         values = self.smeared(seed) if smear else self.deposited
         if mask is not None:

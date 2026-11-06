@@ -1,5 +1,13 @@
+# Canberra 802-2x2 NaI(Tl), "Campo" detector (S/N 01993411) with Amptek TB-5.
 # Housing, reflector and photomultiplier are not modelled.
 name = "NaI(Tl) 2 in x 2 in"
 material = "NaI"
 diameter = 5.08   # cm
 length   = 5.08   # cm
+
+# FWHM(E) = a sqrt(E) + b E, E in keV. V = 1000 V, tp = 3.2 us, FTW = 0.10 us.
+[resolution]
+model = "sqrt_linear"
+a = 1.44     # keV^(1/2), +- 0.10
+b = 0.027    # +- 0.005
+reference = "Perdomo, NaI(Tl) 2x2 characterisation, GFN-UN (2026-10-20), Table 4"
