@@ -9,15 +9,19 @@ multiplied by
     scale = A_measured / A_simulated,   A = h * sigma * sqrt(2 pi),
 
 where h is the height of the Gaussian (counts/keV) and sigma its width (keV).
+With --regions, the ratio measured / scaled simulation is printed for each
+energy region; bins that cross a limit count with the fraction inside it.
 
 Example
 -------
     python scripts/normalize_peak.py \\
         experimental/processed/cs137_nai2x2_747E_d105mm_2026-11-06.csv \\
-        results/cs137_nai2x2_747E_d105mm_3e8_seed1.csv --window 610 715
+        results/Cs-137_nai2x2_747E_d105_3e8_seed1.csv --window 610 715 \\
+        --regions 40 150 150 300 300 470 470 560 600 720
 """
 
 import argparse
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -46,6 +50,15 @@ def density(cols, column, error_column=None):
     return cols["energy"], counts / width, error / width
 
 
+def region_counts(cols, column, lo, hi, error_column=None):
+    """Counts between lo and hi keV and their uncertainty, splitting the edge bins."""
+    width = cols["e_high"] - cols["e_low"]
+    inside = np.clip(np.minimum(cols["e_high"], hi) - np.maximum(cols["e_low"], lo), 0.0, None) / width
+    counts = cols[column]
+    error = np.sqrt(np.maximum(counts, 0.0)) if error_column is None else cols[error_column]
+    return np.sum(inside * counts), np.sqrt(np.sum((inside * error) ** 2))
+
+
 def gauss_line(e, h, mu, sigma, b0, b1):
     return h * np.exp(-0.5 * ((e - mu) / sigma) ** 2) + b0 + b1 * (e - mu)
 
@@ -71,14 +84,19 @@ def main():
     parser.add_argument("simulated", help="CSV from scripts/simulate.py")
     parser.add_argument("--window", nargs=2, type=float, default=(610.0, 715.0),
                         metavar=("MIN", "MAX"), help="fit window in keV (default 610 715)")
+    parser.add_argument("--regions", nargs="+", type=float, default=[], metavar="E",
+                        help="pairs of limits in keV for measured / simulated ratios")
     parser.add_argument("--log", action="store_true", help="logarithmic vertical axis")
     parser.add_argument("--xlim", nargs=2, type=float, metavar=("MIN", "MAX"))
-    parser.add_argument("--labels", nargs=2, default=("Measured", "ALBEDO"))
+    parser.add_argument("--labels", nargs=2, help="legend labels (default: the file names)")
     parser.add_argument("--save", metavar="NAME", help="save figures/NAME.pdf and .png")
     args = parser.parse_args()
+    if len(args.regions) % 2:
+        parser.error("--regions needs pairs of limits")
 
-    e_m, y_m, dy_m = density(read_csv(args.measured), "net", "net_err")
-    e_s, y_s, dy_s = density(read_csv(args.simulated), "smeared")
+    measured, simulated = read_csv(args.measured), read_csv(args.simulated)
+    e_m, y_m, dy_m = density(measured, "net", "net_err")
+    e_s, y_s, dy_s = density(simulated, "smeared")
 
     a_m, da_m, p_m, r_m = fit_area(e_m, y_m, dy_m, args.window)
     a_s, da_s, p_s, r_s = fit_area(e_s, y_s, dy_s, args.window)
@@ -91,10 +109,19 @@ def main():
               f"FWHM {2.3548 * abs(p[2]):5.1f} keV   chi2/ndof {r:.2f}")
     print(f"scale = {scale:.5f} +- {scale_err:.5f}")
 
+    if args.regions:
+        print("measured / simulated (statistical error; the scale error is common to all):")
+    for lo, hi in zip(args.regions[::2], args.regions[1::2]):
+        n_m, dn_m = region_counts(measured, "net", lo, hi, "net_err")
+        n_s, dn_s = region_counts(simulated, "smeared", lo, hi)
+        ratio = n_m / (scale * n_s)
+        print(f"  {lo:6g} - {hi:<5g} keV   {ratio:6.3f} +- {ratio * np.hypot(dn_m / n_m, dn_s / n_s):.3f}")
+
     plotting.use_style()
     fig, ax = plt.subplots(figsize=plotting.cm(18, 11), layout="constrained")
-    ax.step(e_m, y_m, where="mid", color="black", label=args.labels[0])
-    ax.step(e_s, scale * y_s, where="mid", color=plotting.COLORS["red"], label=args.labels[1])
+    labels = args.labels or [plotting.tex_escape(Path(p).name) for p in (args.measured, args.simulated)]
+    ax.step(e_m, y_m, where="mid", color="black", label=labels[0])
+    ax.step(e_s, scale * y_s, where="mid", color=plotting.COLORS["red"], label=labels[1])
     ax.axvspan(*args.window, color=plotting.COLORS["gray"], alpha=0.15, lw=0)
     ax.set_xlabel(r"$E\,(\mathrm{keV})$")
     ax.set_ylabel(r"Counts / keV")
@@ -105,9 +132,11 @@ def main():
         ax.set_ylim(bottom=0)
     if args.xlim:
         ax.set_xlim(*args.xlim)
-    ax.legend()
+    ax.legend(title=f"photopeak area, {args.window[0]:g}--{args.window[1]:g} keV "
+                    f"(scale {scale:.4g})", fontsize="x-small", title_fontsize="x-small")
     if args.save:
-        for path in plotting.save(fig, args.save):
+        name = Path(args.save)
+        for path in plotting.save(fig, name.name, plotting.figures_dir() / name.parent):
             print("saved:", path)
     plt.show()
 

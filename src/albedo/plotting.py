@@ -7,6 +7,7 @@ changing the look of all figures only requires editing this file.
 
 from __future__ import annotations
 
+import re
 import shutil
 import warnings
 from pathlib import Path
@@ -105,6 +106,13 @@ def use_style(font_size: float = 18, usetex: bool = True, family: str = "serif")
         rc["axes.formatter.use_mathtext"] = True
 
     mpl.rcParams.update(rc)
+
+
+def tex_escape(text: str) -> str:
+    """Escape _ % & # in plain text (file names) when LaTeX renders the text."""
+    if not mpl.rcParams["text.usetex"]:
+        return text
+    return re.sub(r"([_%&#])", r"\\\1", text)
 
 
 def cm(width: float, height: float) -> tuple[float, float]:

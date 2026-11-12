@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import matplotlib.pyplot as plt
 
-from .plotting import COLORS, MATERIAL_COLORS, cm
+from .plotting import COLORS, MATERIAL_COLORS, cm, tex_escape
 
 COMPONENT_LABELS = {"direct": "Direct", "liner_Cu": "Cu", "liner_Sn": "Sn", "body": "Pb"}
 COMPONENT_COLORS = {
@@ -19,7 +19,7 @@ COMPONENT_COLORS = {
 }
 
 
-def _finish(ax, log, e_max, ylabel):
+def _finish(ax, log, e_max, ylabel, title=None):
     if log:
         ax.set_yscale("log")
         ax.set_ylim(bottom=0.5)
@@ -27,7 +27,11 @@ def _finish(ax, log, e_max, ylabel):
         ax.set_ylim(bottom=0.0)
     ax.set_xlim(0.0, e_max)
     ax.set_ylabel(ylabel)
-    ax.legend(ncol=3, fontsize="small")
+    if title is None:
+        ax.legend(ncol=3, fontsize="small")
+    else:
+        ncol = 1 if len(ax.get_lines()) <= 2 else 2
+        ax.legend(title=title, ncol=ncol, fontsize="x-small", title_fontsize="x-small")
 
 
 def plot_simulation(result, bin_width: float = 2.0, smear: bool = True, components: bool = False,
@@ -49,8 +53,12 @@ def plot_simulation(result, bin_width: float = 2.0, smear: bool = True, componen
 
 
 def plot_comparison(comparison, components: bool = False, log: bool = False,
-                    residuals: bool = True, width: float = 18.0, height: float = 14.0):
-    """Measured and simulated spectra as step histograms. Returns ``(fig, axes)``."""
+                    residuals: bool = True, width: float = 18.0, height: float = 14.0,
+                    labels=("Measured", "ALBEDO")):
+    """Measured and simulated spectra as step histograms. Returns ``(fig, axes)``.
+
+    The legend names both curves (``labels``) and the normalization used.
+    """
     m = comparison.measured
     e = m.energy
     e_max = min(float(m.edges[-1]), 1.2 * float(e[m.net > 0].max()))
@@ -64,14 +72,15 @@ def plot_comparison(comparison, components: bool = False, log: bool = False,
         ax = fig.add_subplot()
         rx = None
 
-    ax.step(e, m.net, where="mid", color="black", label="Measured")
-    ax.step(e, comparison.simulated, where="mid", color=COLORS["red"], label="ALBEDO")
+    ax.step(e, m.net, where="mid", color="black", label=labels[0])
+    ax.step(e, comparison.simulated, where="mid", color=COLORS["red"], label=labels[1])
     if components:
         for name, counts in comparison.components.items():
             ax.step(e, counts, where="mid", lw=0.8, color=COMPONENT_COLORS.get(name),
                     label=COMPONENT_LABELS.get(name, name))
-    ax.set_title(f"{m.source}, {m.setup} ({comparison.normalization} normalization)")
-    _finish(ax, log, e_max, "Counts / channel")
+    ax.set_title(tex_escape(f"{m.source}, {m.setup}"))
+    title = f"{comparison.normalization} normalization (scale {comparison.scale:.4g})"
+    _finish(ax, log, e_max, "Counts / channel", title=title)
 
     if rx is None:
         ax.set_xlabel(r"$E\,(\mathrm{keV})$")
