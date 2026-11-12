@@ -1,0 +1,22 @@
+# Mn-54 (W4-431) measured with the NaI(Tl) 2 in x 2 in "Campo" (S/N 01993411)
+# inside the Canberra 747E, source 10.5 cm above the crystal face.
+# HV 1000 V, tp 3.2 us, FTW 0.10 us, gain 8. 2026-11-06, 1200 s live.
+# File names are relative to experimental/raw.
+spectrum   = "2026-11-06_nai2x2_747E/Mn-54_1200s_d105mm_NaI2x2_campo_01993411_1000V_Gain8_tp3.2_FTW0.10_barril.mca"
+background = "2026-11-06_nai2x2_747E/Fondo_1200s_NaI2x2_campo_01993411_1000V_Gain8_tp3.2_FTW0.10_barril.mca"
+source = "Mn-54"
+setup  = "nai2x2_747E"
+
+# Energy calibration: the Mn-54 spectrum has a single line, so the low-energy
+# point is the Ba K X-ray peak of the Cs-137 run of the same day (same gain).
+# Energy (keV) and fit window (channels).
+calibration = [
+    { energy = 32.94,   window = [24, 50], spectrum = "2026-11-06_nai2x2_747E/Cs-137_1200s_d105mm_NaI2x2_campo_01993411_1000V_Gain8_tp3.2_FTW0.10_barril.mca" },
+    { energy = 834.848, window = [740, 850] },
+]
+
+# Source activity, for the absolute normalization.
+[activity]
+value = 103.7                 # kBq, W4-431
+uncertainty = 1.0             # kBq
+reference_date = "2026-07-21"

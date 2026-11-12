@@ -16,6 +16,7 @@ from __future__ import annotations
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+
 from .response import Resolution
 
 CONFIG_DIR = Path(__file__).resolve().parents[2] / "configs"
@@ -84,15 +85,21 @@ def _read_toml(path: Path) -> dict:
 def shield_volumes(cfg: dict) -> list[Volume]:
     """Cavity, optional bottom hole, liner layers and body of a shield.
 
+    The thickness of the lid and of the floor, liner included, is given by
+    ``lid_thickness`` and ``floor_thickness``. Older files give only
+    ``outer_height``, which is then split equally between lid and floor.
     The bottom hole is an empty cylinder on the axis that goes through the
     floor of the shield, liner included.
     """
     r = cfg["cavity_diameter"] / 2.0
     h = cfg["cavity_height"]
-    cap = (cfg["outer_height"] - h) / 2.0
+    if "lid_thickness" in cfg or "floor_thickness" in cfg:
+        lid, floor = cfg["lid_thickness"], cfg["floor_thickness"]
+    else:
+        lid = floor = (cfg["outer_height"] - h) / 2.0
     volumes = [Volume("cavity", None, r, 0.0, h)]
     if "bottom_hole_diameter" in cfg:
-        volumes.append(Volume("bottom_hole", None, cfg["bottom_hole_diameter"] / 2.0, -cap, 0.0))
+        volumes.append(Volume("bottom_hole", None, cfg["bottom_hole_diameter"] / 2.0, -floor, 0.0))
 
     t = 0.0
     for layer in cfg.get("liner", []):
@@ -100,9 +107,9 @@ def shield_volumes(cfg: dict) -> list[Volume]:
         volumes.append(Volume(f"liner_{layer['material']}", layer["material"], r + t, -t, h + t))
 
     outer_r = cfg["outer_diameter"] / 2.0
-    if outer_r <= r + t or cap <= t:
+    if outer_r <= r + t or lid <= t or floor <= t:
         raise ValueError("shield body is thinner than the liner")
-    volumes.append(Volume("body", cfg["body"], outer_r, -cap, h + cap))
+    volumes.append(Volume("body", cfg["body"], outer_r, -floor, h + lid))
     return volumes
 
 

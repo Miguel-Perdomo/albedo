@@ -119,3 +119,18 @@ def test_detector_outside_cavity_is_rejected(tmp_path):
     )
     with pytest.raises(ValueError, match="does not fit"):
         load_setup(bad)
+
+
+def test_lid_and_floor_thickness():
+    from albedo.geometry import shield_volumes
+    cfg = {"cavity_diameter": 20.0, "cavity_height": 30.0, "outer_diameter": 40.0,
+           "lid_thickness": 12.0, "floor_thickness": 8.0, "body": "Pb",
+           "bottom_hole_diameter": 6.0,
+           "liner": [{"material": "Cu", "thickness": 0.2}]}
+    v = {x.name: x for x in shield_volumes(cfg)}
+    assert v["body"].z_min == -8.0 and v["body"].z_max == 42.0
+    assert v["bottom_hole"].z_min == -8.0
+    # older files: outer height split equally
+    old = {k: cfg[k] for k in cfg if k not in ("lid_thickness", "floor_thickness")}
+    v = {x.name: x for x in shield_volumes({**old, "outer_height": 50.0})}
+    assert v["body"].z_min == -10.0 and v["body"].z_max == 40.0

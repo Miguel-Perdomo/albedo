@@ -1,0 +1,22 @@
+# Cs-137 (D-110-20) measured with the NaI(Tl) 2 in x 2 in "Campo" (S/N 01993411)
+# inside the Canberra 747E, source 10.5 cm above the crystal face.
+# HV 1000 V, tp 3.2 us, FTW 0.10 us, gain 8. 2026-11-06, 1200 s live.
+# File names are relative to experimental/raw.
+spectrum   = "2026-11-06_nai2x2_747E/Cs-137_1200s_d105mm_NaI2x2_campo_01993411_1000V_Gain8_tp3.2_FTW0.10_barril.mca"
+background = "2026-11-06_nai2x2_747E/Fondo_1200s_NaI2x2_campo_01993411_1000V_Gain8_tp3.2_FTW0.10_barril.mca"
+source = "Cs-137"
+setup  = "nai2x2_747E"
+
+# Energy calibration from the two peaks of this spectrum: energy (keV) and
+# fit window (channels). 32.94 keV is the intensity-weighted mean of the
+# Ba K X-rays.
+calibration = [
+    { energy = 32.94,   window = [24, 50] },
+    { energy = 661.657, window = [590, 690] },
+]
+
+# Source activity, for the absolute normalization.
+[activity]
+value = 22.1                  # kBq, D-110-20
+uncertainty = 0.2             # kBq
+reference_date = "2026-07-21"

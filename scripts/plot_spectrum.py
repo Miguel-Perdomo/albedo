@@ -1,4 +1,7 @@
-"""Plot one or more spectra saved by scripts/simulate.py.
+"""Plot spectra saved by scripts/simulate.py or scripts/process_measurement.py.
+
+Simulated files have the columns 'smeared' and 'deposited'; measured files
+'counts', 'background' and 'net'. Several columns can be drawn at once.
 
 Examples
 --------
@@ -7,6 +10,8 @@ Examples
     python scripts/plot_spectrum.py results/a.csv results/b.csv --labels "10 cm" "5 cm"
     python scripts/plot_spectrum.py results/a.csv --components --save cs137_components
     python scripts/plot_spectrum.py results/a.csv --column deposited    # no resolution
+    python scripts/plot_spectrum.py experimental/processed/cs137_nai.csv \
+        --column counts background net --log
 """
 
 import argparse
@@ -17,6 +22,19 @@ import numpy as np
 
 from albedo import plotting
 from albedo.figures import COMPONENT_COLORS, COMPONENT_LABELS
+
+COLUMN_LABELS = {
+    "smeared": "Simulation",
+    "deposited": "Simulation (no resolution)",
+    "counts": "Spectrum",
+    "background": "Background",
+    "net": "Spectrum $-$ background",
+}
+COLUMN_COLORS = {
+    "counts": plotting.COLORS["red"],
+    "background": plotting.COLORS["gray"],
+    "net": plotting.COLORS["blue"],
+}
 
 
 def read_csv(path):
@@ -30,9 +48,10 @@ def read_csv(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("files", nargs="+", help="CSV files from scripts/simulate.py")
-    parser.add_argument("--column", default="smeared",
-                        help="'smeared' (with resolution, default) or 'deposited'")
+    parser.add_argument("files", nargs="+", help="CSV files of simulated or measured spectra")
+    parser.add_argument("--column", nargs="+",
+                        help="columns to draw (default: 'smeared' for simulations, "
+                             "'net' for measurements)")
     parser.add_argument("--labels", nargs="+", help="legend labels, one per file")
     parser.add_argument("--components", action="store_true",
                         help="also draw direct/Cu/Sn/Pb (first file only)")
@@ -57,10 +76,26 @@ def main():
 
     fig, ax = plt.subplots(figsize=plotting.cm(*args.size), layout="constrained")
 
+    n_curves = 0
+    measured = False
     for i, (path, label) in enumerate(zip(args.files, labels)):
         cols = read_csv(path)
-        color = plotting.COLORS["red"] if i == 0 else None
-        ax.step(cols["energy"], cols[args.column], where="mid", label=text(label), color=color)
+        is_measured = "counts" in cols
+        measured |= is_measured
+        columns = args.column or (["net"] if is_measured else ["smeared"])
+        for column in columns:
+            if column not in cols:
+                parser.error(f"{path} has no column '{column}'; it has {', '.join(cols)}")
+            if len(args.files) == 1:
+                curve_label = COLUMN_LABELS.get(column, column) if len(columns) > 1 else label
+            else:
+                curve_label = label if len(columns) == 1 else f"{label}: {column}"
+            color = COLUMN_COLORS.get(column) if len(columns) > 1 else None
+            if color is None and n_curves == 0:
+                color = plotting.COLORS["red"]
+            ax.step(cols["energy"], cols[column], where="mid", label=text(curve_label),
+                    color=color)
+            n_curves += 1
         if args.components and i == 0:
             for key, values in cols.items():
                 if key.startswith("smeared_"):
@@ -68,13 +103,19 @@ def main():
                     ax.step(cols["energy"], values, where="mid", lw=0.9,
                             color=COMPONENT_COLORS.get(origin),
                             label=COMPONENT_LABELS.get(origin, origin))
+                    n_curves += 1
 
-    width = cols["e_high"][0] - cols["e_low"][0]
     ax.set_xlabel(r"$E\,(\mathrm{keV})$")
-    ax.set_ylabel(f"Counts / {width:g} keV")
+    if measured:
+        ax.set_ylabel("Counts / channel")
+    else:
+        width = cols["e_high"][0] - cols["e_low"][0]
+        ax.set_ylabel(f"Counts / {width:g} keV")
     if args.log:
         ax.set_yscale("log")
         ax.set_ylim(bottom=0.5)
+    elif measured:
+        ax.axhline(0.0, color="black", lw=0.5)   # net counts can be negative
     else:
         ax.set_ylim(bottom=0)
     if args.xlim:
@@ -83,7 +124,7 @@ def main():
         ax.set_ylim(*args.ylim)
     if args.title:
         ax.set_title(text(args.title))
-    if len(args.files) > 1 or args.components:
+    if n_curves > 1:
         ax.legend(fontsize="small")
 
     if args.save:
