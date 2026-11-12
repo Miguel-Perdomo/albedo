@@ -13,12 +13,13 @@ every history that deposited energy in the detector:
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
-from .geometry import Setup, load_setup
+from .geometry import Setup, config_files, load_setup
 from .materials import load_materials
 from .sources import Source, load_source
 
@@ -120,6 +121,58 @@ class SimulationResult:
         ])
         np.savetxt(path, np.column_stack(columns), delimiter=",", header=header, fmt="%.6g")
         return path
+
+    def to_npz(self, path: str | Path) -> Path:
+        """Save the detected events, to be read back with ``load_simulation``.
+
+        Energies are stored as float32 (about 1e-4 keV at 1 MeV, far below
+        any detector resolution) and the origin as int8. The text of the
+        setup, shield and detector TOML files is stored too, so that
+        ``load_simulation`` can tell if the geometry changed since.
+        """
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if len(self.setup.volumes) > np.iinfo(np.int8).max:
+            raise ValueError("too many volumes to store the origin as int8")
+        configs = {f"config_{kind}": file.read_text()
+                   for kind, file in config_files(self.setup.name).items()}
+        np.savez_compressed(
+            path,
+            deposited=self.deposited.astype(np.float32),
+            emitted=self.emitted.astype(np.float32),
+            origin=self.origin.astype(np.int8),
+            source=self.source.nuclide,
+            setup=self.setup.name,
+            n_histories=self.n_histories,
+            seed=self.seed,
+            **configs,
+        )
+        return path
+
+
+def load_simulation(path: str | Path) -> SimulationResult:
+    """Read events saved with ``SimulationResult.to_npz``.
+
+    The setup and the source are rebuilt from the current files in
+    ``configs/`` and ``data/sources/``, by the names stored in the file.
+    A warning is issued for every TOML file whose text differs from the
+    one stored at simulation time.
+    """
+    with np.load(path) as f:
+        for kind, file in config_files(str(f["setup"])).items():
+            key = f"config_{kind}"
+            if key in f.files and str(f[key]) != file.read_text():
+                warnings.warn(f"{kind} file {file.name} changed since {Path(path).name} "
+                              "was simulated", stacklevel=2)
+        return SimulationResult(
+            setup=load_setup(str(f["setup"])),
+            source=load_source(str(f["source"])),
+            n_histories=int(f["n_histories"]),
+            seed=int(f["seed"]),
+            deposited=f["deposited"].astype(float),
+            emitted=f["emitted"].astype(float),
+            origin=f["origin"].astype(int),
+        )
 
 
 def simulate(setup: Setup | str, source: Source | str, n_histories: int, seed: int = 1,

@@ -134,3 +134,17 @@ def test_lid_and_floor_thickness():
     old = {k: cfg[k] for k in cfg if k not in ("lid_thickness", "floor_thickness")}
     v = {x.name: x for x in shield_volumes({**old, "outer_height": 50.0})}
     assert v["body"].z_min == -10.0 and v["body"].z_max == 40.0
+
+def test_canberra_747E_measured_heights():
+    """Lid and floor of 11.8 cm (liner included) give 53.8 cm outside."""
+    nai = load_setup("nai2x2_747E")
+    body = nai.volumes[nai.volume_index("body")]
+    assert body.z_min == pytest.approx(-11.8)
+    assert body.z_max - body.z_min == pytest.approx(53.8)
+
+    geometry, _ = nai.build(load_materials())
+    segs = geometry.trace(nai.source, (0.0, 0.0, 1.0))
+    assert names(nai, segs) == ["cavity", "liner_Cu", "liner_Sn", "body"]
+    lengths = [length for _, length in segs]
+    expected = [30.2 - nai.source[2], CU, SN, 11.8 - CU - SN]
+    assert lengths == pytest.approx(expected, abs=1e-6)

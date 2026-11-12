@@ -60,6 +60,11 @@ class Setup:
                 return i
         raise KeyError(f"no volume named {name!r}")
 
+    @property
+    def source_distance(self) -> float:
+        """Distance from the detector face to the source (cm)."""
+        return self.source[2] - self.volumes[self.volume_index("detector")].z_max
+
     def build(self, materials):
         """Create the C++ geometry and the attenuation table of each material.
 
@@ -124,16 +129,28 @@ def detector_volume(cfg: dict, face_height: float) -> Volume:
     )
 
 
-def load_setup(name: str | Path) -> Setup:
-    """Load a setup by name (``configs/setups/<name>.toml``) or by path."""
+def config_files(name: str | Path) -> dict[str, Path]:
+    """The three TOML files that define a setup, keyed setup, shield, detector."""
     path = Path(name)
     if not path.exists():
         path = CONFIG_DIR / "setups" / f"{name}.toml"
     cfg = _read_toml(path)
+    return {
+        "setup": path,
+        "shield": CONFIG_DIR / "shields" / f"{cfg['shield']}.toml",
+        "detector": CONFIG_DIR / "detectors" / f"{cfg['detector']}.toml",
+    }
 
-    shield = shield_volumes(_read_toml(CONFIG_DIR / "shields" / f"{cfg['shield']}.toml"))
+
+def load_setup(name: str | Path) -> Setup:
+    """Load a setup by name (``configs/setups/<name>.toml``) or by path."""
+    files = config_files(name)
+    path = files["setup"]
+    cfg = _read_toml(path)
+
+    shield = shield_volumes(_read_toml(files["shield"]))
     face = cfg["detector_face_height"]
-    detector_cfg = _read_toml(CONFIG_DIR / "detectors" / f"{cfg['detector']}.toml")
+    detector_cfg = _read_toml(files["detector"])
     detector = detector_volume(detector_cfg, face)
     resolution = (Resolution.from_config(detector_cfg["resolution"])
                   if "resolution" in detector_cfg else None)
