@@ -1,0 +1,43 @@
+# Geometry check: overlap test, then one geantino from the source along
+# each direction. Every step is printed as "SEG <volume> <length>" and
+# compared with ALBEDO's Geometry.trace by check_geometry.py.
+# Source at (0, 0, 20.5) cm.
+/control/verbose 0
+/run/verbose 0
+/run/initialize
+/geometry/test/resolution 100000
+/geometry/test/run
+
+/gun/particle geantino
+/gun/energy 1 MeV
+
+# +z: cavity, lid (Cu, Sn, Pb)
+/gun/direction 0 0 1
+/run/beamOn 1
+# -z: cavity, crystal, cavity, bottom hole
+/gun/direction 0 0 -1
+/run/beamOn 1
+# +x: cavity, wall (Cu, Sn, Pb)
+/gun/direction 1 0 0
+/run/beamOn 1
+# towards the lid, off axis: crosses z = 30.2 at r = 9.7 cm
+/gun/direction 1 0 1
+/run/beamOn 1
+# towards the wall, upwards: reaches r = 13.95 cm at z = 24.7 cm
+/gun/direction 1 0 0.3
+/run/beamOn 1
+# lid-wall corner: enters the Cu wall 0.035 cm below the cavity top
+/gun/direction 14.0 0 9.7
+/run/beamOn 1
+# towards the floor, outside the hole: z = 0 at r = 10.25 cm
+/gun/direction 0.5 0 -1
+/run/beamOn 1
+# through the crystal and out of the bottom hole: z = -11.8 at r = 4.85 cm
+/gun/direction 0.15 0 -1
+/run/beamOn 1
+# into the bottom hole and out through its side into the Pb, at z = -2.5 cm
+/gun/direction 0.25 0 -1
+/run/beamOn 1
+# general azimuth, slightly downwards
+/gun/direction 0.3 0.4 -0.2
+/run/beamOn 1
