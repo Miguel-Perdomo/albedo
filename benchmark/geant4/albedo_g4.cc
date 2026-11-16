@@ -3,8 +3,11 @@
 //
 //   albedo_g4 --setup setup_nai2x2_747E.txt --physics geometry --macro macros/geometry_check.mac
 //   albedo_g4 --physics geometry --vis            (Qt window running macros/vis.mac)
+//   albedo_g4 --physics albedo --histories 1e6 --seed 1 --threads 24
+//             --output ../../results/geant4/NAME
 
 #include <cstdlib>
+#include <filesystem>
 #include <iostream>
 #include <string>
 
@@ -17,6 +20,7 @@
 #include "ActionInitialization.hh"
 #include "DetectorConstruction.hh"
 #include "PhysicsList.hh"
+#include "RunConfig.hh"
 #include "SetupFile.hh"
 
 namespace {
@@ -25,6 +29,7 @@ struct Options {
     std::string setup = "setup_nai2x2_747E.txt";
     std::string physics = "albedo";
     std::string macro;
+    std::string output;
     long long histories = 0;
     long seed = 1;
     int threads = 1;
@@ -33,7 +38,8 @@ struct Options {
 
 [[noreturn]] void usage(const char* prog) {
     std::cerr << "usage: " << prog << " [--setup FILE] [--physics geometry|albedo|full]\n"
-              << "       [--histories N] [--seed S] [--threads T] [--macro FILE] [--vis]\n";
+              << "       [--histories N] [--seed S] [--threads T] [--output DIR]\n"
+              << "       [--macro FILE] [--vis]\n";
     std::exit(2);
 }
 
@@ -50,6 +56,7 @@ Options parse(int argc, char** argv) {
         if (arg == "--setup") o.setup = value;
         else if (arg == "--physics") o.physics = value;
         else if (arg == "--macro") o.macro = value;
+        else if (arg == "--output") o.output = value;
         else if (arg == "--histories") o.histories = static_cast<long long>(std::stod(value));
         else if (arg == "--seed") o.seed = std::stol(value);
         else if (arg == "--threads") o.threads = std::stoi(value);
@@ -63,6 +70,14 @@ Options parse(int argc, char** argv) {
 int main(int argc, char** argv) {
     const Options opt = parse(argc, argv);
     const SetupFile setup = SetupFile::read(opt.setup);
+    const RunConfig config{setup, opt.physics, opt.output, opt.seed, opt.threads};
+
+    // The output directory keeps a copy of the setup file it was made with.
+    if (!opt.output.empty()) {
+        namespace fs = std::filesystem;
+        fs::create_directories(opt.output);
+        fs::copy_file(opt.setup, fs::path(opt.output) / "setup.txt", fs::copy_options::overwrite_existing);
+    }
 
     // The Qt session goes first: the vis drivers need its application object.
     int qt_argc = 1;
@@ -74,7 +89,7 @@ int main(int argc, char** argv) {
 
     run_manager->SetUserInitialization(new DetectorConstruction(setup));
     run_manager->SetUserInitialization(new PhysicsList(opt.physics));
-    run_manager->SetUserInitialization(new ActionInitialization(setup));
+    run_manager->SetUserInitialization(new ActionInitialization(config));
 
     // Visualization only when asked for or when a macro may draw;
     // production runs (no macro) never create it.

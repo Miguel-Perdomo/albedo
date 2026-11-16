@@ -9,7 +9,7 @@ endif()
 
 find_package(Geant4 REQUIRED)
 
-file(GLOB sources ${PROJECT_SOURCE_DIR}/src/*.cc)
+file(GLOB sources CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/src/*.cc)
 add_executable(albedo_g4 albedo_g4.cc ${sources})
 target_include_directories(albedo_g4 PRIVATE ${PROJECT_SOURCE_DIR}/include)
 target_link_libraries(albedo_g4 PRIVATE ${Geant4_LIBRARIES})
