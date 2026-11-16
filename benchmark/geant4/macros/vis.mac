@@ -1,0 +1,7 @@
+# Interactive view of the geometry (albedo_g4 --vis).
+# If TSG does not open under WSL, change the driver to TSG_QT_ZB
+# (software rendering); in Geant4 11.4 "OGL" is an alias of TSG.
+/control/verbose 0
+/run/initialize
+/vis/open TSG
+/control/execute macros/vis_style.mac

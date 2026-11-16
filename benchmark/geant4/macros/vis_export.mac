@@ -1,0 +1,10 @@
+# Same view as vis.mac without a window, saved as a PNG.
+# Run from benchmark/geant4: albedo_g4 --physics geometry --macro macros/vis_export.mac
+/control/verbose 0
+/run/initialize
+/vis/open TSG_OFFSCREEN
+/vis/tsg/offscreen/set/size 1600 1600
+/vis/tsg/offscreen/set/format zb_png
+/vis/tsg/offscreen/set/file ../../figures/checks/geant4_geometry.png
+/control/execute macros/vis_style.mac
+/vis/viewer/rebuild
