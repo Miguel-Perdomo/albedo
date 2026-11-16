@@ -1,0 +1,14 @@
+# Backscatter-peak events drawn without a window and saved as a PNG.
+# Run from benchmark/geant4:
+#   albedo_g4 --physics albedo --threads 1 --keep backscatter --macro macros/vis_tracks_export.mac
+/control/verbose 0
+/run/verbose 0
+/run/initialize
+/vis/open TSG_OFFSCREEN
+/vis/tsg/offscreen/set/size 1600 1600
+/vis/tsg/offscreen/set/format zb_png
+/vis/tsg/offscreen/set/transparency true
+/vis/tsg/offscreen/set/file ../../figures/checks/geant4_tracks_backscatter.png
+/control/execute macros/vis_tracks_style.mac
+/run/beamOn 50000
+/vis/viewer/flush

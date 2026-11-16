@@ -2,6 +2,7 @@
 
 #include <G4AnalysisManager.hh>
 #include <G4Event.hh>
+#include <G4EventManager.hh>
 #include <G4PrimaryParticle.hh>
 #include <G4PrimaryVertex.hh>
 #include <G4SystemOfUnits.hh>
@@ -38,10 +39,10 @@ void EventAction::primary_interaction(int volume, const G4String& process) {
 }
 
 void EventAction::EndOfEventAction(const G4Event*) {
-    if (config_.output.empty()) return;
     auto* am = G4AnalysisManager::Instance();
 
     if (config_.physics == "geometry") {
+        if (config_.output.empty()) return;
         am->FillNtupleDColumn(0, emitted_ / keV);
         am->FillNtupleDColumn(1, cos_theta_);
         am->FillNtupleIColumn(2, entered_);
@@ -54,6 +55,14 @@ void EventAction::EndOfEventAction(const G4Event*) {
     const bool detected = config_.physics == "albedo" ? primary_hit_ : deposited_ > 0.0;
     if (!detected) return;
     const int origin = primary_hit_ ? origin_ : last_interaction_;
+
+    // Events drawn with /vis/drawOnlyToBeKeptEvents. Backscatter: scattered
+    // outside the crystal and deposit in the backscatter peak, 150-250 keV.
+    const bool backscatter = origin >= 0 && deposited_ >= 150.0 * keV && deposited_ <= 250.0 * keV;
+    if (config_.keep == "detected" || (config_.keep == "backscatter" && backscatter)) {
+        G4EventManager::GetEventManager()->KeepTheCurrentEvent();
+    }
+    if (config_.output.empty()) return;
 
     // missing is computed here in double: the CSV keeps 6 significant
     // digits, so a full-energy event gives 0 to round-off, not to 1e-3 keV.

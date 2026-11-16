@@ -42,6 +42,7 @@ struct Options {
     std::string macro;
     std::string output;
     std::vector<double> cross_sections;  // keV
+    std::string keep;
     long long histories = 0;
     long seed = 1;
     int threads = 1;
@@ -51,7 +52,8 @@ struct Options {
 [[noreturn]] void usage(const char* prog) {
     std::cerr << "usage: " << prog << " [--setup FILE] [--physics geometry|albedo|full]\n"
               << "       [--histories N] [--seed S] [--threads T] [--output DIR]\n"
-              << "       [--macro FILE] [--vis] [--cross-sections E1,E2,...]\n";
+              << "       [--macro FILE] [--vis] [--keep detected|backscatter]\n"
+              << "       [--cross-sections E1,E2,...]\n";
     std::exit(2);
 }
 
@@ -69,6 +71,7 @@ Options parse(int argc, char** argv) {
         else if (arg == "--physics") o.physics = value;
         else if (arg == "--macro") o.macro = value;
         else if (arg == "--output") o.output = value;
+        else if (arg == "--keep" && (value == "detected" || value == "backscatter")) o.keep = value;
         else if (arg == "--cross-sections") {
             std::istringstream list(value);
             for (std::string e; std::getline(list, e, ',');) o.cross_sections.push_back(std::stod(e));
@@ -117,7 +120,7 @@ void print_physics(G4UImanager* ui) {
 int main(int argc, char** argv) {
     const Options opt = parse(argc, argv);
     const SetupFile setup = SetupFile::read(opt.setup);
-    const RunConfig config{setup, opt.physics, opt.output, opt.seed, opt.threads};
+    const RunConfig config{setup, opt.physics, opt.output, opt.seed, opt.threads, opt.keep};
 
     // The output directory keeps a copy of the setup file it was made with.
     if (!opt.output.empty()) {
