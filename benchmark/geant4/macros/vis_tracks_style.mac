@@ -1,6 +1,6 @@
 # Common scene for vis_tracks.mac and vis_tracks_export.mac: the shield cut
 # by the plane y = 0, seen from the side with z up, and the trajectories
-# of the events kept by --keep.
+# of the events selected with --keep (all, detected or backscatter).
 /vis/viewer/set/autoRefresh false
 /vis/drawVolume
 
@@ -8,9 +8,8 @@
 /vis/geometry/set/visibility cavity 0 false
 /vis/geometry/set/visibility bottom_hole 0 false
 
-# Colours of albedo.plotting.MATERIAL_COLORS (r g b opacity); Pb as an outline.
+# Colours of albedo.plotting.MATERIAL_COLORS (r g b opacity), all solid.
 /vis/geometry/set/colour body 0 0.5 0.5 0.5 1
-/vis/geometry/set/forceWireframe body 0 true
 /vis/geometry/set/colour liner_Sn 0 0.0 0.3 0.3 1
 /vis/geometry/set/colour liner_Cu 0 1.0 0.7 0.0 1
 /vis/geometry/set/colour detector 0 0.7 0.0 0.7 1
@@ -36,7 +35,7 @@
 /vis/modeling/trajectories/tracks/default/setStepPtsSizeType screen
 /vis/modeling/trajectories/tracks/default/setStepPtsColour black
 
-# Draw only the events kept by EventAction (--keep), all of them together.
-/vis/drawOnlyToBeKeptEvents true
+# Events are drawn together; with --keep detected or backscatter albedo_g4
+# sets /vis/drawOnlyToBeKeptEvents so that only those are drawn.
 /vis/scene/endOfEventAction accumulate 1000
 /vis/viewer/set/autoRefresh true

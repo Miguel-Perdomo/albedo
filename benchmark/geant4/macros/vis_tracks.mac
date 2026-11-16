@@ -1,8 +1,9 @@
 # Trajectories in the Qt viewer. Run from benchmark/geant4:
-#   albedo_g4 --vis --physics albedo --threads 1 --keep detected --macro macros/vis_tracks.mac
-# Only the events kept by --keep are drawn. More can be added from the
-# window with /run/beamOn; /vis/viewer/set/picking true and a click on a
-# point shows the process that ended that step.
+#   albedo_g4 --vis --physics albedo --threads 1 --macro macros/vis_tracks.mac
+# Opens the geometry only; events are added from the window with
+# /run/beamOn N. By default every event is drawn (--keep all); --keep
+# detected or --keep backscatter draws only those. /vis/viewer/set/picking
+# true and a click on a point shows the process that ended that step.
 /control/verbose 0
 /run/verbose 0
 /run/initialize
@@ -10,4 +11,3 @@
 /control/execute macros/vis_tracks_style.mac
 # Keep the drawn events from one /run/beamOn to the next.
 /vis/scene/endOfRunAction accumulate
-/run/beamOn 3000

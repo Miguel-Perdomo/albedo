@@ -52,7 +52,7 @@ struct Options {
 [[noreturn]] void usage(const char* prog) {
     std::cerr << "usage: " << prog << " [--setup FILE] [--physics geometry|albedo|full]\n"
               << "       [--histories N] [--seed S] [--threads T] [--output DIR]\n"
-              << "       [--macro FILE] [--vis] [--keep detected|backscatter]\n"
+              << "       [--macro FILE] [--vis] [--keep all|detected|backscatter]\n"
               << "       [--cross-sections E1,E2,...]\n";
     std::exit(2);
 }
@@ -71,7 +71,7 @@ Options parse(int argc, char** argv) {
         else if (arg == "--physics") o.physics = value;
         else if (arg == "--macro") o.macro = value;
         else if (arg == "--output") o.output = value;
-        else if (arg == "--keep" && (value == "detected" || value == "backscatter")) o.keep = value;
+        else if (arg == "--keep" && (value == "all" || value == "detected" || value == "backscatter")) o.keep = value;
         else if (arg == "--cross-sections") {
             std::istringstream list(value);
             for (std::string e; std::getline(list, e, ',');) o.cross_sections.push_back(std::stod(e));
@@ -81,6 +81,7 @@ Options parse(int argc, char** argv) {
         else if (arg == "--threads") o.threads = std::stoi(value);
         else usage(argv[0]);
     }
+    if (o.vis && o.keep.empty()) o.keep = "all";
     return o;
 }
 
@@ -147,6 +148,10 @@ int main(int argc, char** argv) {
     if (opt.vis || !opt.macro.empty()) {
         vis = new G4VisExecutive("warnings");
         vis->Initialize();
+        // --keep all draws every event; the others only the kept ones.
+        if (opt.keep == "detected" || opt.keep == "backscatter") {
+            G4UImanager::GetUIpointer()->ApplyCommand("/vis/drawOnlyToBeKeptEvents true");
+        }
     }
 
     auto* ui = G4UImanager::GetUIpointer();

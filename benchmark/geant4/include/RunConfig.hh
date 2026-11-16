@@ -11,5 +11,5 @@ struct RunConfig {
     std::string output;   // directory for the CSV files and run.txt; empty = no output
     long seed;
     int threads;
-    std::string keep;     // events kept for drawing: "", detected or backscatter
+    std::string keep;     // events drawn: "" (no vis), all, detected or backscatter
 };
