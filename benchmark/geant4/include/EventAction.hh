@@ -36,6 +36,7 @@ private:
     int last_deflection_ = -1;
     int last_interaction_ = -1;
     int origin_ = -1;
+    int outside_ = 0;  // interactions of the primary outside the crystal
     bool primary_hit_ = false;
     bool last_phot_in_detector_ = false;
     bool entered_ = false;

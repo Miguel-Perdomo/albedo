@@ -5,11 +5,22 @@
 //   albedo_g4 --physics geometry --vis            (Qt window running macros/vis.mac)
 //   albedo_g4 --physics albedo --histories 1e6 --seed 1 --threads 24
 //             --output ../../results/geant4/NAME
+//   albedo_g4 --physics albedo --cross-sections 30,50,100,200,400,662
 
 #include <cstdlib>
 #include <filesystem>
+#include <iomanip>
 #include <iostream>
+#include <set>
+#include <sstream>
 #include <string>
+#include <vector>
+
+#include <G4EmCalculator.hh>
+#include <G4Gamma.hh>
+#include <G4LogicalVolumeStore.hh>
+#include <G4Material.hh>
+#include <G4SystemOfUnits.hh>
 
 #include <G4RunManagerFactory.hh>
 #include <G4UIExecutive.hh>
@@ -30,6 +41,7 @@ struct Options {
     std::string physics = "albedo";
     std::string macro;
     std::string output;
+    std::vector<double> cross_sections;  // keV
     long long histories = 0;
     long seed = 1;
     int threads = 1;
@@ -39,7 +51,7 @@ struct Options {
 [[noreturn]] void usage(const char* prog) {
     std::cerr << "usage: " << prog << " [--setup FILE] [--physics geometry|albedo|full]\n"
               << "       [--histories N] [--seed S] [--threads T] [--output DIR]\n"
-              << "       [--macro FILE] [--vis]\n";
+              << "       [--macro FILE] [--vis] [--cross-sections E1,E2,...]\n";
     std::exit(2);
 }
 
@@ -57,12 +69,47 @@ Options parse(int argc, char** argv) {
         else if (arg == "--physics") o.physics = value;
         else if (arg == "--macro") o.macro = value;
         else if (arg == "--output") o.output = value;
+        else if (arg == "--cross-sections") {
+            std::istringstream list(value);
+            for (std::string e; std::getline(list, e, ',');) o.cross_sections.push_back(std::stod(e));
+        }
         else if (arg == "--histories") o.histories = static_cast<long long>(std::stod(value));
         else if (arg == "--seed") o.seed = std::stol(value);
         else if (arg == "--threads") o.threads = std::stoi(value);
         else usage(argv[0]);
     }
     return o;
+}
+
+// Linear attenuation coefficients (1/cm) of phot and compt in every
+// material of the setup, from the tables used in transport ("table") and
+// computed directly from the models ("model").
+void print_cross_sections(const SetupFile& setup, const std::vector<double>& energies) {
+    G4EmCalculator calc;
+    const auto* gamma = G4Gamma::Definition();
+    std::set<std::string> done;
+    G4cout << "XS material energy_keV phot_table compt_table phot_model compt_model (1/cm)" << G4endl;
+    for (const auto& v : setup.volumes) {
+        if (v.material == "vacuum" || !done.insert(v.material).second) continue;
+        const G4Material* m = G4LogicalVolumeStore::GetInstance()->GetVolume(v.name)->GetMaterial();
+        for (double e : energies) {
+            const double E = e * keV;
+            G4cout << std::setprecision(10) << "XS " << v.material << " " << e << " "
+                   << calc.GetCrossSectionPerVolume(E, gamma, "phot", m) * cm << " "
+                   << calc.GetCrossSectionPerVolume(E, gamma, "compt", m) * cm << " "
+                   << calc.ComputeCrossSectionPerVolume(E, gamma, "phot", m) * cm << " "
+                   << calc.ComputeCrossSectionPerVolume(E, gamma, "compt", m) * cm << G4endl;
+        }
+    }
+}
+
+void print_physics(G4UImanager* ui) {
+    ui->ApplyCommand("/process/em/printParameters");
+    for (const char* particle : {"gamma", "e-"}) {
+        G4cout << "\nProcesses of " << particle << ":" << G4endl;
+        ui->ApplyCommand(std::string("/particle/select ") + particle);
+        ui->ApplyCommand("/particle/process/dump");
+    }
 }
 
 }  // namespace
@@ -108,7 +155,14 @@ int main(int argc, char** argv) {
         ui->ApplyCommand("/control/execute " + opt.macro);
     } else {
         ui->ApplyCommand("/run/initialize");
-        ui->ApplyCommand("/run/beamOn " + std::to_string(opt.histories));
+        if (opt.physics != "geometry") print_physics(ui);
+        if (opt.histories > 0) {
+            ui->ApplyCommand("/run/beamOn " + std::to_string(opt.histories));
+        } else if (opt.physics != "geometry") {
+            ui->ApplyCommand("/run/beamOn 0");  // builds the physics tables and prints the models
+        }
+        if (opt.physics != "geometry") ui->ApplyCommand("/run/dumpCouples");
+        if (!opt.cross_sections.empty()) print_cross_sections(setup, opt.cross_sections);
     }
 
     delete vis;

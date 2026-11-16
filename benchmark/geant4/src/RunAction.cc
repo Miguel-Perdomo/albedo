@@ -27,9 +27,11 @@ RunAction::RunAction(const RunConfig& config) : config_(config) {
         am->CreateNtuple("events", "histories that deposit energy in the crystal");
         am->CreateNtupleDColumn("deposited");
         am->CreateNtupleDColumn("emitted");
+        am->CreateNtupleDColumn("missing");      // emitted - deposited
         am->CreateNtupleIColumn("origin");
         am->CreateNtupleIColumn("primary_hit");
-        am->CreateNtupleIColumn("last_phot");
+        am->CreateNtupleIColumn("last_phot");    // last primary interaction: phot in the crystal
+        am->CreateNtupleIColumn("outside");      // primary interactions outside the crystal
     }
     am->FinishNtuple();
 }

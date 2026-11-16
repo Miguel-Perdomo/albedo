@@ -17,6 +17,7 @@ void EventAction::BeginOfEventAction(const G4Event* event) {
     cos_theta_ = primary->GetMomentumDirection().z();
     deposited_ = 0.0;
     last_deflection_ = last_interaction_ = origin_ = -1;
+    outside_ = 0;
     primary_hit_ = last_phot_in_detector_ = entered_ = false;
 }
 
@@ -27,6 +28,7 @@ void EventAction::primary_interaction(int volume, const G4String& process) {
             origin_ = last_deflection_;
         }
     } else {
+        ++outside_;
         last_interaction_ = volume;
         if (process == "compt" || (process == "Rayl" && config_.physics == "full")) {
             last_deflection_ = volume;
@@ -53,11 +55,15 @@ void EventAction::EndOfEventAction(const G4Event*) {
     if (!detected) return;
     const int origin = primary_hit_ ? origin_ : last_interaction_;
 
+    // missing is computed here in double: the CSV keeps 6 significant
+    // digits, so a full-energy event gives 0 to round-off, not to 1e-3 keV.
     am->FillNtupleDColumn(0, deposited_ / keV);
     am->FillNtupleDColumn(1, emitted_ / keV);
-    am->FillNtupleIColumn(2, origin);
-    am->FillNtupleIColumn(3, primary_hit_);
-    am->FillNtupleIColumn(4, last_phot_in_detector_);
+    am->FillNtupleDColumn(2, (emitted_ - deposited_) / keV);
+    am->FillNtupleIColumn(3, origin);
+    am->FillNtupleIColumn(4, primary_hit_);
+    am->FillNtupleIColumn(5, last_phot_in_detector_);
+    am->FillNtupleIColumn(6, outside_);
     am->AddNtupleRow();
     run_->count_detected();
 }
