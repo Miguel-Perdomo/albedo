@@ -11,7 +11,12 @@ For each run (.npz read with albedo.load_simulation):
 For the full-mode run, the events in which the primary photon never
 interacts in the crystal (primary_hit = 0, energy brought in only by
 secondaries): their fraction, their spectrum (deposited and broadened)
-and their share of the 40-150 keV region, where the Pb K x rays fall.
+their share of the 40-150 keV region, where the Pb K x rays fall, and
+the position of the x-ray lines against tabulated values.
+
+Last, the shape of the backscatter peak with and without the full
+physics: shield-origin events of the 661.66 keV line, deposited energy
+(not broadened), counted in windows around the 184 keV minimum.
 
 Example
 -------
@@ -34,6 +39,15 @@ BACKSCATTER = (160.0, 240.0)
 LOW = (40.0, 150.0)
 PB_K = (70.0, 90.0)  # Pb K x rays: 72.8, 75.0 (K alpha), 84.9-87.3 (K beta) keV
 ORIGINS = ("direct", "liner_Cu", "liner_Sn", "body")
+# Search window (keV) and tabulated energy of each x-ray line.
+XRAY_LINES = {
+    "Pb K alpha2": (72.0, 74.0, 72.80),
+    "Pb K alpha1": (74.0, 76.0, 74.97),
+    "Pb K beta1": (84.0, 86.0, 84.94),
+    "Pb K beta2": (86.5, 88.0, 87.30),
+    "Cu K alpha": (7.5, 8.5, 8.05),
+}
+WINDOWS = [(140, 152), (152, 160), (160, 175), (175, 200), (200, 240), (160, 240)]
 
 
 def binomial(k, n):
@@ -108,9 +122,27 @@ def main():
     print("   strongest 0.2 keV bins of their deposited energy:")
     for i in sorted(top):
         print(f"     {centres[i]:7.1f} keV  {counts[i]:6d}")
-    for name, mask in (("origin", None),):
-        values, n = np.unique(full.origin[~hit], return_counts=True)
-        print("   by origin: " + ", ".join(f"{full.origin_name(v)} {c}" for v, c in zip(values, n)))
+    values, n = np.unique(full.origin[~hit], return_counts=True)
+    print("   by origin: " + ", ".join(f"{full.origin_name(v)} {c}" for v, c in zip(values, n)))
+
+    # Geant4 builds the transitions from EADL binding energies, a few
+    # hundred eV off the tabulated lines.
+    print("   x-ray lines, strongest 0.02 keV bin:")
+    for line, (lo, hi, ref) in XRAY_LINES.items():
+        c, e = np.histogram(full.deposited[~hit], bins=np.arange(lo, hi, 0.02))
+        i = np.argmax(c)
+        print(f"     {line:<12s} {0.5 * (e[i] + e[i + 1]):6.2f} keV ({c[i]} counts), tabulated {ref:.2f}")
+
+    print(f"\n4. backscatter peak: shield-origin events of the {PHOTOPEAK:g} keV line, deposited energy")
+    alb = runs[1]
+    in_alb = (alb.origin >= 0) & (np.abs(alb.emitted - PHOTOPEAK) < 1e-3)
+    in_full = (full.origin >= 0) & hit & (np.abs(full.emitted - PHOTOPEAK) < 1e-3)
+    print(f"   {'window (keV)':<14s} {names[1]:>14s} {names[2]:>14s} {'ratio':>16s}")
+    for lo, hi in WINDOWS:
+        na = np.sum(in_alb & (alb.deposited >= lo) & (alb.deposited < hi))
+        nf = np.sum(in_full & (full.deposited >= lo) & (full.deposited < hi))
+        r = nf / na
+        print(f"   {lo:>5g} - {hi:<6g} {na:14d} {nf:14d} {r:9.3f} +- {r * np.sqrt(1 / na + 1 / nf):.3f}")
 
     plotting.use_style(font_size=12)
     fig, ax = plt.subplots(figsize=plotting.cm(18, 9), layout="constrained")
