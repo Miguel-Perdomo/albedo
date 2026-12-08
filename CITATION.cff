@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use ALBEDO, please cite it as below."
+title: "ALBEDO: a transparent Monte Carlo platform for understanding gamma-ray spectrum formation"
+type: software
+version: 0.1.0
+date-released: 2026-12-08
+license: BSD-3-Clause
+repository-code: "https://github.com/Miguel-Perdomo/albedo"
+authors:
+  - family-names: "Perdomo Gutiérrez"
+    given-names: "Miguel Andrés"
+    affiliation: "Grupo de Física Nuclear, Universidad Nacional de Colombia"
+  - family-names: "Prada Suárez"
+    given-names: "J."
+    affiliation: "Grupo de Física Nuclear, Universidad Nacional de Colombia"
+  - family-names: "Posada Barragán"
+    given-names: "S. G."
+    affiliation: "Grupo de Física Nuclear, Universidad Nacional de Colombia"
+  - family-names: "Cristancho"
+    given-names: "F."
+    affiliation: "Grupo de Física Nuclear, Universidad Nacional de Colombia"
+keywords:
+  - Monte Carlo
+  - gamma-ray spectroscopy
+  - backscatter
+  - NaI(Tl)

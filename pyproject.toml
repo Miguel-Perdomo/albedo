@@ -8,7 +8,13 @@ version = "0.1.0"
 description = "Monte Carlo photon transport for understanding gamma-ray spectrum formation"
 readme = "README.md"
 requires-python = ">=3.10"
-authors = [{ name = "Miguel Andrés Perdomo Gutiérrez", email = "mperdomog@unal.edu.co" }]
+authors = [
+    { name = "Miguel Andrés Perdomo Gutiérrez", email = "mperdomog@unal.edu.co" },
+    { name = "J. Prada Suárez" },
+    { name = "S. G. Posada Barragán" },
+    { name = "F. Cristancho" },
+]
+license = { text = "BSD-3-Clause" }
 dependencies = ["numpy", "pandas", "matplotlib", "plotly", "scipy"]
 
 [project.optional-dependencies]
