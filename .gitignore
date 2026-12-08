@@ -25,3 +25,6 @@ benchmark/geant4/build/
 # Windows download metadata, run logs
 *:Zone.Identifier
 logs/
+
+# Assistant working notes, not published
+CLAUDE.md
