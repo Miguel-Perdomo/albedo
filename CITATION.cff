@@ -4,7 +4,7 @@ title: "ALBEDO: a transparent Monte Carlo platform for understanding gamma-ray s
 type: software
 version: 0.1.0
 date-released: 2026-12-08
-license: BSD-3-Clause
+license: MIT
 repository-code: "https://github.com/Miguel-Perdomo/albedo"
 authors:
   - family-names: "Perdomo Gutiérrez"

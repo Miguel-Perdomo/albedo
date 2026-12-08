@@ -132,4 +132,4 @@ To cite ALBEDO, see [`CITATION.cff`](CITATION.cff).
 
 ## License
 
-BSD 3-Clause, see [`LICENSE`](LICENSE).
+MIT, see [`LICENSE`](LICENSE).

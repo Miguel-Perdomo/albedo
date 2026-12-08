@@ -14,7 +14,7 @@ authors = [
     { name = "S. G. Posada Barragán" },
     { name = "F. Cristancho" },
 ]
-license = { text = "BSD-3-Clause" }
+license = { text = "MIT" }
 dependencies = ["numpy", "pandas", "matplotlib", "plotly", "scipy"]
 
 [project.optional-dependencies]
