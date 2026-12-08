@@ -1,0 +1,27 @@
+# VIRTUAL SHIELD, not a real one: the Canberra 747E below with the liner
+# replaced by: Cu 1 mm only. Used for the wall-material experiment (poster
+# panel 4). Cavity and outer dimensions as measured; the liner grows
+# outwards into the Pb, as in geometry.shield_volumes.
+#
+# Canberra 747E lead shield used at GFN-UN.
+#
+# Lengths in cm. Cavity dimensions refer to the free volume inside the
+# liner. Cavity height, lid and floor thicknesses were measured on the
+# shield in use; the diameters are from Cristancho, Posada and Cuero,
+# "Spectral structure in gamma-ray backscattering" (preprint), Fig. 1.
+name = "Canberra 747E, virtual: Cu 1 mm only"
+ 
+cavity_diameter = 27.9
+cavity_height   = 30.2    # measured
+outer_diameter  = 50.8
+lid_thickness   = 11.8    # measured, liner included
+floor_thickness = 11.8    # measured, liner included
+body = "Pb"
+ 
+# Opening through the floor, on the axis (for HPGe cryostats).
+bottom_hole_diameter = 11.5
+ 
+# Liner (virtual), from the cavity outwards.
+liner = [
+    { material = "Cu", thickness = 0.1 },
+]

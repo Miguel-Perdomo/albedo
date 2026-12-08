@@ -1,0 +1,9 @@
+# VIRTUAL SETUP: NaI(Tl) 2 in x 2 in (Campo) as in nai2x2_747E, inside the
+# virtual shield virtual_747E_cu_1p6mm (Cu 1.6 mm only).
+shield   = "virtual_747E_cu_1p6mm"
+detector = "nai_2x2in"
+
+# Heights from the floor of the free cavity, lengths in cm. Detector and
+# source on the shield axis. Both values measured.
+detector_face_height = 10.0
+source_distance      = 10.5
