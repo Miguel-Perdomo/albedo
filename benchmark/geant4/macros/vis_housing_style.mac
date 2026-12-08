@@ -1,0 +1,47 @@
+# Scene for vis_housing.mac and vis_housing_export.mac: variant B of
+# housing.py (crystal, reflector, Al, PMT) in the 747E shield. Nothing is
+# cut: the shield is drawn whole but transparent, the detector opaque.
+/vis/viewer/set/autoRefresh false
+/vis/drawVolume
+
+/vis/geometry/set/visibility World 0 false
+/vis/geometry/set/visibility cavity 0 false
+/vis/geometry/set/visibility bottom_hole 0 false
+
+# Shield: albedo.plotting.MATERIAL_COLORS, transparent (r g b alpha).
+/vis/geometry/set/colour body 0 0.5 0.5 0.5 0.15
+/vis/geometry/set/colour liner_Sn 0 0.0 0.3 0.3 0.18
+/vis/geometry/set/colour liner_Cu 0 1.0 0.7 0.0 0.2
+# Detector: NaI purple (MATERIAL_COLORS), reflector bone white, Al light
+# silver, PMT dark grey glass.
+/vis/geometry/set/colour detector 0 0.7 0.0 0.7 1
+/vis/geometry/set/colour reflector 0 0.93 0.90 0.82 1
+/vis/geometry/set/colour housing_Al 0 0.80 0.81 0.84 1
+/vis/geometry/set/colour pmt 0 0.25 0.25 0.27 0.8
+/vis/geometry/set/forceSolid all -1 true
+/vis/viewer/set/lineSegmentsPerCircle 96
+
+/vis/viewer/set/style surface
+/vis/viewer/set/hiddenEdge true
+/vis/viewer/set/background white
+/vis/viewer/set/upVector 0 0 1
+/vis/viewer/set/viewpointThetaPhi 65 25 deg
+/vis/viewer/set/targetPoint 0 0 15 cm
+/vis/viewer/zoomTo 1.05
+/vis/viewer/set/lightsMove with-camera
+/vis/viewer/set/lightsVector 1 1 2
+
+# Photon trajectories only, dark red (COLORS["red"]), small step points.
+/vis/scene/add/trajectories smooth
+/vis/modeling/trajectories/create/drawByParticleID photons
+/vis/modeling/trajectories/photons/setRGBA gamma 0.545 0.0 0.0 1
+/vis/modeling/trajectories/photons/default/setLineWidth 3
+/vis/modeling/trajectories/photons/default/setDrawStepPts true
+/vis/modeling/trajectories/photons/default/setStepPtsSize 5
+/vis/modeling/trajectories/photons/default/setStepPtsSizeType screen
+/vis/modeling/trajectories/photons/default/setStepPtsColourRGBA 0.545 0.0 0.0 1
+/vis/filtering/trajectories/create/particleFilter onlyPhotons
+/vis/filtering/trajectories/onlyPhotons/add gamma
+
+/vis/scene/endOfEventAction accumulate 1000
+/vis/viewer/set/autoRefresh true

@@ -8,9 +8,16 @@ the Geant4 world (outside every ALBEDO cylinder) is dropped. A ray passes
 if both codes cross the same volumes in the same order and every length
 agrees within the tolerance.
 
+A setup file that is not an ALBEDO config (e.g. written by housing.py)
+is checked with --setup-file: ALBEDO's C++ Geometry is then built from
+the cylinders of the file itself, and --aim adds rays from the source
+towards given points, useful for thin layers.
+
 Example
 -------
     conda run -n albedo python benchmark/geant4/check_geometry.py
+    conda run -n albedo python benchmark/geant4/check_geometry.py \\
+        --setup-file benchmark/geant4/setup_nai2x2_747E_housingB.txt --aim 2.72,0,8 2.745,0,6
 """
 
 import argparse
@@ -38,6 +45,34 @@ def random_macro(path: Path, n: int, seed: int) -> Path:
             "/gun/particle geantino", "/gun/energy 1 MeV"]
     for d in zip(sin_t * np.cos(phi), sin_t * np.sin(phi), cos_t):
         rows += ["/gun/direction {!r} {!r} {!r}".format(*map(float, d)), "/run/beamOn 1"]
+    path.write_text("\n".join(rows) + "\n")
+    return path
+
+
+class FileSetup:
+    """Volume names, source and ALBEDO Geometry of a setup file."""
+
+    def __init__(self, path: Path):
+        from albedo._core import VACUUM, Geometry
+        self.volumes, self.geometry = [], Geometry()
+        materials = {}
+        for line in path.read_text().splitlines():
+            f = line.split()
+            if f and f[0] == "volume":
+                index = VACUUM if f[3] == "vacuum" else materials.setdefault(f[3], len(materials))
+                self.geometry.add_cylinder(float(f[4]), float(f[5]), float(f[6]), index)
+                self.volumes.append(argparse.Namespace(name=f[2]))
+            elif f and f[0] == "source":
+                self.source = tuple(float(x) for x in f[1:4])
+
+
+def aimed_macro(path: Path, source, points) -> Path:
+    rows = ["/control/verbose 0", "/run/verbose 0", "/run/initialize",
+            "/gun/particle geantino", "/gun/energy 1 MeV"]
+    for p in points:
+        d = np.array(p) - np.array(source)
+        rows += ["/gun/direction {!r} {!r} {!r}".format(*map(float, d / np.linalg.norm(d))),
+                 "/run/beamOn 1"]
     path.write_text("\n".join(rows) + "\n")
     return path
 
@@ -93,17 +128,28 @@ def path_text(setup, segments):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--setup", default="nai2x2_747E")
+    parser.add_argument("--setup-file", type=Path, help="check this setup file instead of an ALBEDO config")
+    parser.add_argument("--aim", nargs="*", default=[], metavar="X,Y,Z",
+                        help="extra rays from the source towards these points (cm)")
     parser.add_argument("--binary", type=Path, default=HERE / "build" / "albedo_g4")
     parser.add_argument("--random", type=int, default=200, help="random directions (default 200)")
     parser.add_argument("--seed", type=int, default=12345)
     parser.add_argument("--tolerance", type=float, default=TOLERANCE)
     args = parser.parse_args()
 
-    setup = albedo.load_setup(args.setup)
-    geometry, _ = setup.build(albedo.load_materials())
-    setup_file = HERE / f"setup_{args.setup}.txt"
+    if args.setup_file:
+        setup = FileSetup(args.setup_file)
+        geometry, setup_file = setup.geometry, args.setup_file
+    else:
+        setup = albedo.load_setup(args.setup)
+        geometry, _ = setup.build(albedo.load_materials())
+        setup_file = HERE / f"setup_{args.setup}.txt"
 
     fixed = run_geant4(args.binary, setup_file, HERE / "macros" / "geometry_check.mac")
+    if args.aim:
+        points = [tuple(float(x) for x in p.split(",")) for p in args.aim]
+        fixed += run_geant4(args.binary, setup_file,
+                            aimed_macro(args.binary.parent / "geometry_aimed.mac", setup.source, points))
     overlaps = re.findall(r"Checking overlaps for volume (\S+) .*?\.\.\. (\S+)", fixed)
     macro = random_macro(args.binary.parent / "geometry_random.mac", args.random, args.seed)
     rays_fixed = parse_rays(fixed)

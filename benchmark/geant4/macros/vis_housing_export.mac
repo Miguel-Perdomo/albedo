@@ -1,0 +1,14 @@
+# Variant B with 80 events, saved as a PNG without a window. Run from benchmark/geant4:
+#   ./build/albedo_g4 --physics albedo --threads 1 --seed 3 \
+#       --setup setup_nai2x2_747E_housingB.txt --macro macros/vis_housing_export.mac
+/control/verbose 0
+/run/verbose 0
+/run/initialize
+/vis/open TSG_OFFSCREEN
+/vis/tsg/offscreen/set/size 2400 2400
+/vis/tsg/offscreen/set/format zb_png
+/vis/tsg/offscreen/set/file ../../figures/checks/geant4_housing_vis.png
+/control/execute macros/vis_housing_style.mac
+/vis/scene/endOfRunAction accumulate
+/run/beamOn 80
+/vis/viewer/flush

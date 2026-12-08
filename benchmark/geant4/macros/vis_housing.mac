@@ -1,0 +1,11 @@
+# Variant B of the detector housing in the Qt viewer. Run from benchmark/geant4:
+#   LIBGL_ALWAYS_SOFTWARE=1 ./build/albedo_g4 --vis --physics albedo --threads 1 \
+#       --setup setup_nai2x2_747E_housingB.txt --macro macros/vis_housing.mac
+# Draws 80 events (all, not only detected); more with /run/beamOn N.
+/control/verbose 0
+/run/verbose 0
+/run/initialize
+/vis/open TSG
+/control/execute macros/vis_housing_style.mac
+/vis/scene/endOfRunAction accumulate
+/run/beamOn 80

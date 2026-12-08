@@ -19,6 +19,8 @@ namespace {
 const std::map<std::string, std::string> kNistName = {
     {"NaI", "G4_SODIUM_IODIDE"}, {"CsI", "G4_CESIUM_IODIDE"},
     {"Cu", "G4_Cu"}, {"Sn", "G4_Sn"}, {"Pb", "G4_Pb"},
+    // Detector housing (setups written by housing.py, not by ALBEDO).
+    {"MgO", "G4_MAGNESIUM_OXIDE"}, {"Al", "G4_Al"}, {"Pyrex", "G4_Pyrex_Glass"},
 };
 
 constexpr double kMaxDensityMismatch = 0.05;

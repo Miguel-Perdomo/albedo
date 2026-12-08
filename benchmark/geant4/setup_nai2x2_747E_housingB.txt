@@ -1,0 +1,37 @@
+# Written by benchmark/geant4/housing.py: nai2x2_747E with the detector
+# housing of the Canberra 802-2x2, variant B. Not an ALBEDO config.
+# Lengths in cm, energies in keV, densities in g/cm3, intensities in %.
+setup nai2x2_747E_housingB
+nuclide Cs-137
+
+# index name material radius z_min z_max (priority order)
+volume 0 detector NaI 2.54 4.709999999999999 9.79
+volume 1 reflector MgO 2.7 4.709999999999999 9.95
+volume 2 housing_Al Al 2.75 4.709999999999999 10.0
+volume 3 pmt Pyrex 2.935 -8.3 4.709999999999999
+volume 4 cavity vacuum 13.95 0.0 30.2
+volume 5 bottom_hole vacuum 5.75 -11.8 0.0
+volume 6 liner_Cu Cu 14.11 -0.16 30.36
+volume 7 liner_Sn Sn 14.239999999999998 -0.29000000000000004 30.49
+volume 8 body Pb 25.4 -11.8 42.0
+detector 0
+
+# name density
+material NaI 3.667
+material Cu 8.96
+material Sn 7.31
+material Pb 11.35
+material MgO 0.55
+material Al 2.94
+material Pyrex 1.0406090059387636
+
+source 0.0 0.0 20.5
+
+# energy intensity
+line 31.8174 1.99
+line 32.1939 3.66
+line 36.4457 1.078
+line 37.3317 0.272
+line 661.6553 85.01
+photons_per_decay 0.9201
+energy_cut 1.0
