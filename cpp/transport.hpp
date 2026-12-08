@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -25,6 +26,12 @@ struct Event {
     int origin;        // volume of the last interaction outside the detector
                        // before the first deposit; -1 if the photon arrived
                        // without interacting
+    // Bookkeeping frozen together with origin, at the first interaction
+    // in the detector.
+    int n_outside;     // Compton scatterings outside the detector before it
+    double energy_in;  // photon energy just before that interaction (keV)
+    Vec3 scatter;      // last Compton point outside the detector; NaN if direct
+    Vec3 entry;        // point of that first interaction in the detector
 };
 
 // Analog photon transport: photoelectric absorption and Compton
@@ -79,9 +86,12 @@ private:
         Vec3 p = source_position_;
         Vec3 d = isotropic_direction(rng);
 
-        ev = {0.0, energy, -1};
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        ev = {0.0, energy, -1, 0, energy, {nan, nan, nan}, {nan, nan, nan}};
         bool detected = false;
         int last_outside = -1;
+        int n_outside = 0;
+        Vec3 last_scatter{nan, nan, nan};
         int volume = geo_.locate(p);
 
         while (volume >= 0) {
@@ -109,6 +119,10 @@ private:
             if (in_detector && !detected) {
                 detected = true;
                 ev.origin = last_outside;
+                ev.n_outside = n_outside;
+                ev.energy_in = energy;
+                ev.scatter = last_scatter;
+                ev.entry = p;
             }
 
             if (rng.uniform() * mu < table.mu_photoelectric(energy)) {
@@ -122,6 +136,8 @@ private:
                 ev.deposited += energy - scattered;
             } else {
                 last_outside = volume;
+                last_scatter = p;
+                if (!detected) ++n_outside;
             }
             d = rotate(d, cos_theta, 2.0 * kPi * rng.uniform());
             energy = scattered;

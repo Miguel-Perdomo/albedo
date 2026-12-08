@@ -9,6 +9,17 @@ every history that deposited energy in the detector:
 * ``origin``: index of the volume where the photon last interacted before
   reaching the detector, or -1 if it arrived without interacting. This
   splits the spectrum into its direct and scattered components.
+
+Frozen at the same moment as ``origin`` (the first interaction in the
+detector), for the analysis of where the photon came from:
+
+* ``n_outside``: Compton scatterings outside the detector before it;
+* ``energy_in``: photon energy just before it (keV);
+* ``scatter``: point of the last Compton scattering outside the detector,
+  shape (n, 3), cm; NaN for direct photons;
+* ``entry``: point of that first interaction in the detector, (n, 3), cm.
+
+Runs saved before these were recorded load them as None.
 """
 
 from __future__ import annotations
@@ -35,6 +46,10 @@ class SimulationResult:
     deposited: np.ndarray
     emitted: np.ndarray
     origin: np.ndarray
+    n_outside: np.ndarray | None = None
+    energy_in: np.ndarray | None = None
+    scatter: np.ndarray | None = None
+    entry: np.ndarray | None = None
 
     @property
     def efficiency(self) -> float:
@@ -126,7 +141,9 @@ class SimulationResult:
         """Save the detected events, to be read back with ``load_simulation``.
 
         Energies are stored as float32 (about 1e-4 keV at 1 MeV, far below
-        any detector resolution) and the origin as int8. The text of the
+        any detector resolution) and the origin as int8; the points of
+        ``scatter`` and ``entry`` as float32 columns scatter_x, scatter_y,
+        scatter_z, entry_x, entry_y, entry_z, and n_outside as int32. The text of the
         setup, shield and detector TOML files is stored too, so that
         ``load_simulation`` can tell if the geometry changed since.
         """
@@ -136,6 +153,14 @@ class SimulationResult:
             raise ValueError("too many volumes to store the origin as int8")
         configs = {f"config_{kind}": file.read_text()
                    for kind, file in config_files(self.setup.name).items()}
+        extra = {}
+        if self.n_outside is not None:
+            extra["n_outside"] = self.n_outside.astype(np.int32)
+            extra["energy_in"] = self.energy_in.astype(np.float32)
+            for name in ("scatter", "entry"):
+                points = getattr(self, name).astype(np.float32)
+                for k, axis in enumerate("xyz"):
+                    extra[f"{name}_{axis}"] = points[:, k]
         np.savez_compressed(
             path,
             deposited=self.deposited.astype(np.float32),
@@ -145,6 +170,7 @@ class SimulationResult:
             setup=self.setup.name,
             n_histories=self.n_histories,
             seed=self.seed,
+            **extra,
             **configs,
         )
         return path
@@ -157,6 +183,10 @@ def load_simulation(path: str | Path) -> SimulationResult:
     ``configs/`` and ``data/sources/``, by the names stored in the file.
     A warning is issued for every TOML file whose text differs from the
     one stored at simulation time.
+
+    n_outside, energy_in, scatter and entry are None for files that do not
+    have them: ALBEDO runs saved before they were recorded (with a warning)
+    and runs of other engines (Geant4 benchmark), which never have them.
     """
     with np.load(path) as f:
         for kind, file in config_files(str(f["setup"])).items():
@@ -164,6 +194,16 @@ def load_simulation(path: str | Path) -> SimulationResult:
             if key in f.files and str(f[key]) != file.read_text():
                 warnings.warn(f"{kind} file {file.name} changed since {Path(path).name} "
                               "was simulated", stacklevel=2)
+        extra = {}
+        if "n_outside" in f.files:
+            extra["n_outside"] = f["n_outside"].astype(int)
+            extra["energy_in"] = f["energy_in"]
+            for name in ("scatter", "entry"):
+                extra[name] = np.column_stack([f[f"{name}_{axis}"] for axis in "xyz"])
+        elif "engine" not in f.files:
+            warnings.warn(f"{Path(path).name} has no scatter positions (saved before they "
+                          "were recorded); n_outside, energy_in, scatter and entry are None",
+                          stacklevel=2)
         return SimulationResult(
             setup=load_setup(str(f["setup"])),
             source=load_source(str(f["source"])),
@@ -172,6 +212,7 @@ def load_simulation(path: str | Path) -> SimulationResult:
             deposited=f["deposited"].astype(float),
             emitted=f["emitted"].astype(float),
             origin=f["origin"].astype(int),
+            **extra,
         )
 
 
@@ -192,4 +233,5 @@ def simulate(setup: Setup | str, source: Source | str, n_histories: int, seed: i
                           setup.volume_index("detector"), energy_cut)
     out = transport.run(int(n_histories), int(seed))
     return SimulationResult(setup, source, int(n_histories), int(seed),
-                            out["deposited"], out["emitted"], out["origin"])
+                            out["deposited"], out["emitted"], out["origin"],
+                            out["n_outside"], out["energy_in"], out["scatter"], out["entry"])

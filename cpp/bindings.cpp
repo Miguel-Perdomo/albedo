@@ -165,20 +165,39 @@ PYBIND11_MODULE(_core, m) {
                  }
                  const auto size = static_cast<py::ssize_t>(events.size());
                  py::array_t<double> deposited(size), emitted(size);
-                 py::array_t<int> origin(size);
+                 py::array_t<int> origin(size), n_outside(size);
+                 // Bookkeeping arrays in float32, as they are stored.
+                 py::array_t<float> energy_in(size);
+                 py::array_t<float> scatter({size, py::ssize_t{3}}), entry({size, py::ssize_t{3}});
                  auto a = deposited.mutable_unchecked<1>();
                  auto b = emitted.mutable_unchecked<1>();
                  auto c = origin.mutable_unchecked<1>();
+                 auto k = n_outside.mutable_unchecked<1>();
+                 auto e = energy_in.mutable_unchecked<1>();
+                 auto s = scatter.mutable_unchecked<2>();
+                 auto x = entry.mutable_unchecked<2>();
                  for (py::ssize_t i = 0; i < size; ++i) {
                      const auto& ev = events[static_cast<std::size_t>(i)];
                      a(i) = ev.deposited;
                      b(i) = ev.emitted;
                      c(i) = ev.origin;
+                     k(i) = ev.n_outside;
+                     e(i) = static_cast<float>(ev.energy_in);
+                     s(i, 0) = static_cast<float>(ev.scatter.x);
+                     s(i, 1) = static_cast<float>(ev.scatter.y);
+                     s(i, 2) = static_cast<float>(ev.scatter.z);
+                     x(i, 0) = static_cast<float>(ev.entry.x);
+                     x(i, 1) = static_cast<float>(ev.entry.y);
+                     x(i, 2) = static_cast<float>(ev.entry.z);
                  }
                  py::dict out;
                  out["deposited"] = deposited;
                  out["emitted"] = emitted;
                  out["origin"] = origin;
+                 out["n_outside"] = n_outside;
+                 out["energy_in"] = energy_in;
+                 out["scatter"] = scatter;
+                 out["entry"] = entry;
                  return out;
              },
              py::arg("n"), py::arg("seed"),
