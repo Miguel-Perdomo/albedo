@@ -1,0 +1,23 @@
+Mediciones dentro del barril para comparación software: ALBEDO
+
+fecha: 01/12/2026
+
+detector: NaI2x2 serial 01993411
+
+Volaje de polarización: 1000 V 
+
+peaking time: 3.2 us
+
+FTW: 0.1 us
+
+configuración geométrica del barril: 
+
+distancia del piso del barril a la cara del detector: 10(1) cm
+
+distancia fuente cara del detector: 10,5 cm 
+
+ganancia : 8
+
+tiempo de adquisición: 1200 s
+
+fuentes: Mn-54, Cs-137, Ba-133 
