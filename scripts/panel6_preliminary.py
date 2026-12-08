@@ -306,6 +306,9 @@ def cs137(table):
     styles = {"albedo": (plotting.COLORS["red"], "-", "o", True),
               "geant4_albedo": ("0.45", (0, (4, 2)), "o", False)}
     for key, (label, path) in CS_SIMULATIONS.items():
+        if not path.exists():  # the Geant4 run needs benchmark/geant4; ALBEDO alone still works
+            print(f"  skipped {label}: {path.relative_to(ROOT)} not found")
+            continue
         sim = read_csv(path)
         e_s, y_s, dy_s = density(sim, "smeared")
         area_s, *_ = fit_area(e_s, y_s, dy_s, CS_PEAK)
